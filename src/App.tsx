@@ -13,6 +13,7 @@ import { Admin } from './pages/Admin';
 import { DataDeletion } from './pages/DataDeletion';
 import { PrivacyPolicy } from './pages/PrivacyPolicy';
 import { ProtectedRoute } from './components/ProtectedRoute';
+import { Seo } from './components/Seo';
 import { CookieConsent } from './components/CookieConsent';
 import { AccessibilityWidget } from './components/AccessibilityWidget';
 import { Accessibility } from './pages/Accessibility';
@@ -26,6 +27,7 @@ const App: React.FC = () => (
     <SiteStatusBanner />
     <Navbar />
     <main className="flex-1">
+      <Seo />
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/menu" element={<Menu />} />

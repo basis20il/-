@@ -13,6 +13,13 @@ export const VendorPage: React.FC = () => {
   const { add } = useCart();
 
   useEffect(() => {
+    if (vendor) {
+      document.title = `${vendor.name} | מגדנות בטעם של עוד`;
+      document.head.querySelector('meta[name="description"]')?.setAttribute('content', vendor.description || `המוצרים של ${vendor.name} במגדנות בטעם של עוד, נתיבות.`);
+    }
+  }, [vendor]);
+
+  useEffect(() => {
     if (!slug) return;
     supabase.from('vendors').select('*').eq('slug', slug).eq('status', 'approved').maybeSingle()
       .then(({ data }) => {

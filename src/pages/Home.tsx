@@ -13,6 +13,20 @@ const features = [
   { icon: '🚚', title: 'משלוחים והזמנות', text: 'הזמינו אונליין וקבלו עד הבית או איסוף עצמי מהקונדיטוריה.' },
 ];
 
+const faqs = [
+  { q: 'איפה נמצאת מגדנות בטעם של עוד?', a: 'הקונדיטוריה נמצאת ברחוב הרב חזני 1 בנתיבות.' },
+  { q: 'איך מזמינים עוגה או מתוקים?', a: 'בוחרים מוצרים בעמוד התפריט באתר ומבצעים הזמנה אונליין. להזמנות מיוחדות ולאירועים אפשר להתקשר ל-077-2269702 או להשאיר פנייה בעמוד צור קשר.' },
+  { q: 'יש משלוחים?', a: 'כן. אפשר לקבל את ההזמנה במשלוח עד הבית או לאסוף אותה בעצמכם מהקונדיטוריה.' },
+  { q: 'מה שעות הפתיחה?', a: 'ביום שישי בין 09:00 ל-10:00. לאירועים ולהזמנות מיוחדות אפשר לתאם מראש.' },
+  { q: 'אתם מכינים עוגות ומגשי מתוקים לאירועים?', a: 'כן. אנחנו מכינים עוגות מעוצבות ומגשי מתוקים לחתונות, לבר ובת מצווה, לימי הולדת ולכנסים עסקיים.' },
+];
+
+const faqJsonLd = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faqs.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+});
+
 export const Home: React.FC = () => {
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -159,6 +173,20 @@ export const Home: React.FC = () => {
           </div>
         </section>
       )}
+
+      {/* FAQ */}
+      <section className="max-w-3xl mx-auto px-6 pt-20">
+        <h2 className="font-extrabold text-3xl text-amber-950 mb-8 text-center">שאלות נפוצות</h2>
+        <div className="space-y-3">
+          {faqs.map(f => (
+            <details key={f.q} className="bg-white rounded-2xl border border-amber-100 shadow-sm p-5">
+              <summary className="font-bold text-amber-950 cursor-pointer">{f.q}</summary>
+              <p className="text-stone-600 mt-3 leading-relaxed">{f.a}</p>
+            </details>
+          ))}
+        </div>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: faqJsonLd }} />
+      </section>
 
       {/* CTA */}
       <section className="max-w-5xl mx-auto px-6 py-24 text-center">
