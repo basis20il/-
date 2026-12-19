@@ -21,11 +21,12 @@ const faqs = [
   { q: 'אתם מכינים עוגות ומגשי מתוקים לאירועים?', a: 'כן. אנחנו מכינים עוגות מעוצבות ומגשי מתוקים לחתונות, לבר ובת מצווה, לימי הולדת ולכנסים עסקיים.' },
 ];
 
+// אבטחה: מבריחים '</' כדי שתגית </script> בתוכן לא תשבור את ה-script.
 const faqJsonLd = JSON.stringify({
   '@context': 'https://schema.org',
   '@type': 'FAQPage',
   mainEntity: faqs.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
-});
+}).replaceAll('</', '<\\/');
 
 export const Home: React.FC = () => {
   const [products, setProducts] = useState<Product[]>([]);

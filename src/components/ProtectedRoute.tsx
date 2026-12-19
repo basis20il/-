@@ -2,6 +2,10 @@ import React from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
+// אזהרת אבטחה: הבדיקה כאן היא נוחות תצוגה בלבד — היא לא הגנה.
+// כל מי שפותח DevTools יכול לעקוף אותה. ההגנה האמיתית היא בצד שרת:
+// מדיניות RLS ב-Supabase (ראו supabase/migrations/202612200001_*)
+// ופונקציית admin-action שבודקת is_admin ב-DB לפני כל פעולת ניהול.
 export const ProtectedRoute: React.FC<{ children: React.ReactElement; adminOnly?: boolean }> = ({ children, adminOnly }) => {
   const { session, profile, loading } = useAuth();
 

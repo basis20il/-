@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
-import { supabase, effectivePrice, Coupon } from '../lib/supabase';
+import { supabase, effectivePrice, Coupon, placeSecureOrder } from '../lib/supabase';
 
 export const Cart: React.FC = () => {
   const { lines, setQuantity, remove, clear, total } = useCart();
@@ -61,46 +61,15 @@ export const Cart: React.FC = () => {
     setPlacing(true);
     setError(null);
     try {
-      const groups = new Map<string | null, typeof lines>();
-      for (const l of lines) {
-        const key = l.product.vendor_id || null;
-        if (!groups.has(key)) groups.set(key, []);
-        groups.get(key)!.push(l);
-      }
-
-      let i = 0;
-      for (const [vendorId, groupLines] of groups) {
-        const groupTotal = groupLines.reduce((sum, l) => {
-          const pct = lineDiscount(l.product.vendor_id || null);
-          return sum + effectivePrice(l.product, profile) * (1 - pct / 100) * l.quantity;
-        }, 0);
-        const invoiceNumber = `INV-${Date.now().toString().slice(-8)}${i ? `-${i}` : ''}`;
-        i++;
-        const { data: order, error: orderErr } = await supabase.from('orders').insert({
-          user_id: session.user.id,
-          customer_name: profile?.full_name || session.user.email,
-          customer_phone: profile?.phone,
-          total: groupTotal,
-          notes: notes || null,
-          pickup_date: pickupDate || null,
-          invoice_number: invoiceNumber,
-          payment_method: paymentMethod,
-          vendor_id: vendorId,
-          status: 'pending',
-        }).select().single();
-        if (orderErr) throw orderErr;
-
-        const items = groupLines.map(l => ({
-          order_id: order.id,
-          product_id: l.product.id,
-          product_name: l.product.name,
-          unit_price: effectivePrice(l.product, profile) * (1 - lineDiscount(l.product.vendor_id || null) / 100),
-          quantity: l.quantity,
-        }));
-        const { error: itemsErr } = await supabase.from('order_items').insert(items);
-        if (itemsErr) throw itemsErr;
-      }
-
+      // אבטחה: ההזמנה נוצרת בשרת בלבד (place-order). המחיר, הסכום והסטטוס
+      // מחושבים שם מהמחירון — שום דבר מהדפדפן לא קובע אותם.
+      await placeSecureOrder({
+        items: lines.map(l => ({ product_id: l.product.id, quantity: l.quantity })),
+        coupon_code: coupon ? coupon.code : null,
+        notes: notes || null,
+        pickup_date: pickupDate || null,
+        payment_method: paymentMethod,
+      });
       clear();
       setDone(true);
     } catch (err: any) {
