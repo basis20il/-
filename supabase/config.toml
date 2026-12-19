@@ -1,0 +1,8 @@
+[functions.place-order]
+verify_jwt = true
+
+[functions.admin-action]
+verify_jwt = true
+
+[functions.send-contact-email]
+verify_jwt = false

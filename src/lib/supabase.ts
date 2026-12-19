@@ -5,13 +5,55 @@ const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string;
 
 export const supabase = createClient(url, anonKey);
 
-export const sendContactEmail = async (payload: { type: 'contact' | 'data-deletion'; name?: string; phone?: string; email?: string; message?: string }) => {
+export const sendContactEmail = async (payload: { type: 'contact' | 'data-deletion'; name?: string; phone?: string; email?: string; message?: string; captchaToken?: string }) => {
   const res = await fetch(`${url}/functions/v1/send-contact-email`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', apikey: anonKey, Authorization: `Bearer ${anonKey}` },
     body: JSON.stringify(payload),
   });
   if (!res.ok) throw new Error('שליחת ההודעה נכשלה, נסו שוב מאוחר יותר.');
+};
+
+// --- אבטחה: קריאות שרת מאומתות (לא insert ישיר מהדפדפן) -----------------
+// המחיר/סכום/סטטוס של הזמנה מחושבים בשרת בלבד (Edge Function place-order).
+// שינוי סטטוס הזמנה עובר דרך admin-action עם בדיקת אדמין/בעלות בשרת.
+
+const functionsUrl = (name: string) => `${url}/functions/v1/${name}`;
+
+async function callFunction(name: string, body: unknown): Promise<any> {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) throw new Error('יש להתחבר כדי לבצע את הפעולה');
+  const res = await fetch(functionsUrl(name), {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      apikey: anonKey,
+      Authorization: `Bearer ${session.access_token}`,
+    },
+    body: JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error((data as { error?: string }).error || 'הפעולה נכשלה, נסו שוב');
+  return data;
+}
+
+export interface SecureOrderLine {
+  product_id: string;
+  quantity: number;
+}
+
+export const placeSecureOrder = async (payload: {
+  items: SecureOrderLine[];
+  coupon_code?: string | null;
+  notes?: string | null;
+  pickup_date?: string | null;
+  payment_method: string;
+}): Promise<{ orders: { id: string; vendor_id: string | null; total: number; invoice_number: string }[] }> => {
+  return callFunction('place-order', payload);
+};
+
+export const adminSetOrderStatus = async (orderId: string, status: string): Promise<void> => {
+  await callFunction('admin-action', { action: 'orders.setStatus', order_id: orderId, status });
 };
 
 export interface Profile {
